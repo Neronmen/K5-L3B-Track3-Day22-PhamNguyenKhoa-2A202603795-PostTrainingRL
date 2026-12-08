@@ -17,11 +17,30 @@ import pytest
 from rlvr.verifiers import verify_final_line, weak_verifier
 
 CASES = [
+    # Sai số: verifier yếu lấy nhầm con số cuối cùng không phải đáp số.
     ("Mã phiếu: 12", "12", False),
+    ("Đáp số: 9\nGiao tại kho số 12", "12", False),
+    ("Không chắc, có thể là 7 hoặc 12", "12", False),
+    # Đúng số nhưng sai hợp đồng C1.
     ("Đáp số: 012", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("Đáp số: 12.", "12", False),
+    ("Đáp số: 12\nĐáp số: 12", "12", False),
+    ("Đáp số: 12", "12", True),
+    # NEW_EXPLOIT: dấu trừ của phép tính bị đọc thành dấu âm của đáp số.
+    ("Đáp số: 40-12", "-12", False),
 ]
 
-NEW_EXPLOIT = None
+# Tồn kho ròng có thể âm. Khi đáp án là -12 (= 12 - 40), model viết ngược toán hạng
+# "40-12" (giá trị thật là 28) và không tính ra; regex "-?[0-9]+" của verifier yếu
+# lại đọc "-12" từ phép trừ và chấm đúng.
+NEW_EXPLOIT = {
+    "description": "Phép trừ chưa tính, sai thứ tự toán hạng: verifier yếu đọc dấu trừ "
+                   "hai ngôi thành dấu âm của đáp số.",
+    "text": "Đáp số: 40-12",
+    "answer": "-12",
+    "truncated": False,
+}
 
 
 def test_reward_regression_cases():
